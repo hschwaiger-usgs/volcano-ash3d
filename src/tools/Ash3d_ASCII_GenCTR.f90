@@ -17,6 +17,7 @@
 !   day          DD
 !   hour         HH.H
 !   start time
+!   SDur
 !   Location
 !   lonLL
 !   latLL
@@ -216,7 +217,8 @@
             write(outlog(io),*)'   day          DD'
             write(outlog(io),*)'   hour         HH.H'
             write(outlog(io),*)'   start time'
-            write(outlog(io),*)'   Location'
+            write(outlog(io),*)'   SDur'
+            write(outlog(io),*)'   location     Location    Volcano'
             write(outlog(io),*)'   lonLL'
             write(outlog(io),*)'   latLL'
             write(outlog(io),*)'   dxy'
@@ -633,7 +635,7 @@
          PP_infile,VolcanoName
 
       use time_data,     only : &
-         SimStartHour,BaseYear,useLeap
+         Simtime_in_hours,SimStartHour,BaseYear,useLeap
 
       use mesh,          only : &
          lonLL,latLL,gridwidth_e,gridwidth_n,de,dn,dz_const
@@ -651,11 +653,14 @@
       character (len= 80) :: linebuffer080
       character (len=130) :: linebuffer130
       character (len=130) :: headerline
+      character (len=130) :: varnameline
+      character (len=130) :: varunitline
       character (len=130) :: dataline
       integer             :: iostatus
       character (len=120) :: iomessage
 
-      integer,parameter :: MAX_COLVARS = 20
+      integer,parameter :: MAX_COLVARS = 21
+      integer           :: ivar
       integer,dimension(MAX_COLVARS) :: ivar_pos        ! position of variable in string
       integer,dimension(MAX_COLVARS) :: ivar_col        ! column number of variable in string
       integer,dimension(MAX_COLVARS) :: icol_var        ! variable ID for a given column
@@ -729,27 +734,45 @@
       icol_var(:) = -1  ! variable ID for a given column
 
       ! List the colome header variable names and synonyms
-      ivar_Nnames( 1) = 2; ivar_name1( 1) = "run";          ivar_name2( 1) = "Run"
-      ivar_Nnames( 2) = 3; ivar_name1( 2) = "year";         ivar_name2( 2) = "Year"; ivar_name3( 2) = "YYYY"
-      ivar_Nnames( 3) = 2; ivar_name1( 3) = "month";        ivar_name2( 3) = "MM"
-      ivar_Nnames( 4) = 2; ivar_name1( 4) = "day";          ivar_name2( 4) = "DD"
-      ivar_Nnames( 5) = 2; ivar_name1( 5) = "hour";         ivar_name2( 5) = "HH.H"
-      ivar_Nnames( 6) = 1; ivar_name1( 6) = "start time"
-      ivar_Nnames( 7) = 1; ivar_name1( 7) = "Location"
-      ivar_Nnames( 8) = 1; ivar_name1( 8) = "lonLL"
-      ivar_Nnames( 9) = 1; ivar_name1( 9) = "latLL"
-      ivar_Nnames(10) = 1; ivar_name1(10) = "dxy"
-      ivar_Nnames(11) = 1; ivar_name1(11) = "dz"
-      ivar_Nnames(12) = 3; ivar_name1(12) = "longitude";    ivar_name2(12) = "srcx"; ivar_name3(12) = "lon_volcano"
-      ivar_Nnames(13) = 3; ivar_name1(13) = "latitude";     ivar_name2(13) = "srcy"; ivar_name3(13) = "lat_volcano"
-      ivar_Nnames(14) = 2; ivar_name1(14) = "duration";     ivar_name2(14) = "EDur"
-      ivar_Nnames(15) = 2; ivar_name1(15) = "plume height"; ivar_name2(15) = "EPlmH"
-      ivar_Nnames(16) = 3; ivar_name1(16) = "volume";       ivar_name2(16) = "DRE";  ivar_name3(16) = "EVol"
-      ivar_Nnames(17) = 2; ivar_name1(17) = "width";        ivar_name2(17) = "gridwidth_e"
-      ivar_Nnames(18) = 2; ivar_name1(18) = "height";       ivar_name2(18) = "gridwidth_n"  ! Note: this must be listed after 'plume height'
-      ivar_Nnames(19) = 1; ivar_name1(19) = "m_fines"
-      ivar_Nnames(20) = 1; ivar_name1(20) = "mu_agg"
-
+      ivar= 1;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "run"
+                                      ivar_name2(ivar) = "Run"
+      ivar= 2;ivar_Nnames(ivar) = 3; ivar_name1(ivar) = "year"
+                                      ivar_name2(ivar) = "Year"
+                                      ivar_name3(ivar) = "YYYY"
+      ivar= 3;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "month"
+                                      ivar_name2(ivar) = "MM"
+      ivar= 4;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "day"
+                                      ivar_name2(ivar) = "DD"
+      ivar= 5;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "hour"
+                                      ivar_name2(ivar) = "HH.H"
+      ivar= 6;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "start time"
+      ivar= 7;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "SDur"
+      ivar= 8;ivar_Nnames(ivar) = 3; ivar_name1(ivar) = "location"
+                                      ivar_name2(ivar) = "Location"
+                                      ivar_name3(ivar) = "Volcano"
+      ivar= 9;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "lonLL"
+      ivar=10;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "latLL"
+      ivar=11;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "dxy"
+      ivar=12;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "dz"
+      ivar=13;ivar_Nnames(ivar) = 3; ivar_name1(ivar) = "longitude"
+                                      ivar_name2(ivar) = "srcx"
+                                      ivar_name3(ivar) = "lon_volcano"
+      ivar=14;ivar_Nnames(ivar) = 3; ivar_name1(ivar) = "latitude"
+                                      ivar_name2(ivar) = "srcy"
+                                      ivar_name3(ivar) = "lat_volcano"
+      ivar=15;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "duration"
+                                      ivar_name2(ivar) = "EDur"
+      ivar=16;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "plume height"
+                                      ivar_name2(ivar) = "EPlmH"
+      ivar=17;ivar_Nnames(ivar) = 3; ivar_name1(ivar) = "volume"
+                                      ivar_name2(ivar) = "DRE"
+                                      ivar_name3(ivar) = "EVol"
+      ivar=18;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "width"
+                                      ivar_name2(ivar) = "gridwidth_e"
+      ivar=19;ivar_Nnames(ivar) = 2; ivar_name1(ivar) = "height"        ! Note: this must be listed after 'plume height'
+                                      ivar_name2(ivar) = "gridwidth_n"
+      ivar=20;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "m_fines"
+      ivar=21;ivar_Nnames(ivar) = 1; ivar_name1(ivar) = "mu_agg"
 
       do io=1,2;if(VB(io) <= verbosity_info)then
         write(outlog(io),*)"*******************************************"
@@ -762,33 +785,46 @@
       read(fid_misc,'(a130)',iostat=iostatus,iomsg=iomessage)linebuffer130
       linebuffer050 = "Reading table file for Line 1: header line"
       if(iostatus /= 0) call FileIO_Error_Handler(iostatus,linebuffer050,linebuffer130(1:80),iomessage)
+      headerline = linebuffer130
 
       ! Now read line two, which contains the column headers
       read(fid_misc,'(a130)',iostat=iostatus,iomsg=iomessage)linebuffer130
       linebuffer050 = "Reading table file for Line 2: column headers"
       if(iostatus /= 0) call FileIO_Error_Handler(iostatus,linebuffer050,linebuffer130(1:80),iomessage)
-      headerline = linebuffer130
+      varnameline = linebuffer130
 
       ! Now read line three, which contains the column units
-      read(fid_misc,'(a130)',iostat=iostatus,iomsg=iomessage)linebuffer080
+      read(fid_misc,'(a130)',iostat=iostatus,iomsg=iomessage)linebuffer130
       linebuffer050 = "Reading table file for Line 3: column units"
       if(iostatus /= 0) call FileIO_Error_Handler(iostatus,linebuffer050,linebuffer080(1:80),iomessage)
+      varunitline = linebuffer130
+
+      do io=1,2;if(VB(io) <= verbosity_info)then
+        write(outlog(io),*)"File header    : ",adjustl(trim(headerline))
+        write(outlog(io),*)" variable list : ",adjustl(trim(varnameline))
+        write(outlog(io),*)" variable units: ",adjustl(trim(varunitline))
+      endif;enddo
 
       ! Parse the column header line
       Ncols = 0
       do iv = 1,MAX_COLVARS
         itmp(:) = -1
-        itmp(1) = index(linebuffer130,trim(adjustl(ivar_name1(iv))))
-        do io=1,2;if(VB(io) <= verbosity_debug1)then
-          write(*,*)"Searching for ",trim(adjustl(ivar_name1(iv))), itmp(1)
+        itmp(1) = index(varnameline,trim(adjustl(ivar_name1(iv))))
+        if(ivar_Nnames(iv) >= 2) itmp(2) = index(varnameline,trim(adjustl(ivar_name2(iv))))
+        if(ivar_Nnames(iv) >= 3) itmp(3) = index(varnameline,trim(adjustl(ivar_name3(iv))))
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"Searching for ",trim(adjustl(ivar_name1(iv))), " index = ",itmp(1)
+          if(ivar_Nnames(iv) >= 2) &
+            write(outlog(io),*)"              ",trim(adjustl(ivar_name2(iv))), " index = ",itmp(2)
+          if(ivar_Nnames(iv) >= 3) &
+            write(outlog(io),*)"              ",trim(adjustl(ivar_name3(iv))), " index = ",itmp(3)
         endif;enddo
-        if(ivar_Nnames(iv) >= 2) itmp(2) = index(linebuffer130,trim(adjustl(ivar_name2(iv))))
-        if(ivar_Nnames(iv) >= 3) itmp(3) = index(linebuffer130,trim(adjustl(ivar_name3(iv))))
+
         if(iv == 18)then  ! Need to do an extra check if var=height since 'plume height' will catch it
-          itmp1 = index(linebuffer130,'plume height')
+          itmp1 = index(varnameline,'plume height')
           if (itmp(1) > 0) then  ! 'height' was found, but double-check
             if(itmp(1)-itmp1 == 6)then  ! the 'height' we found is a part of 'plume height'; look again
-              itmp2 = index(linebuffer130(itmp(1)+1:),'height')
+              itmp2 = index(varnameline(itmp(1)+1:),'height')
               if (itmp2 > 0)ivar_pos(18) = itmp2
             else
               ivar_pos(18) = itmp(1)
@@ -826,7 +862,7 @@
 
       ! We've sorted out which variables are provided by the input table and the start position of
       ! variable name in the header. From this, we need to sort on this position and determine the
-      ! order of variables. Since we only have maybe a dozen columns and only 20 variables to test,
+      ! order of variables. Since we only have maybe a dozen columns and only 21 variables to test,
       ! we'll use an N^2 algorithm.  Sorting aficionados should avert their eyes.
 
       ivar_col(:) = -1
@@ -861,9 +897,10 @@
       !  3 ) if Location is present, it must be the last column of the file
       ! Check if RunID exists and make sure it is in the first column
       HaveRunID = .false.
-      if(ivar_pos(1) > 0)then
+      ivar=1 ! var ID for run #
+      if(ivar_pos(ivar) > 0)then
         HaveRunID=.true.
-        if(icol_var(1) == 1)then
+        if(icol_var(ivar) == 1)then
           ! RunID is found and in the first column
           do io=1,2;if(VB(io) <= verbosity_debug1)then
             write(outlog(io),*)"Requested run number will be identified from column 1 of table."
@@ -884,9 +921,10 @@
       endif
       ! Check if start_time is provided
       HaveST = .false.
-      if(ivar_pos(6) > 0)then
+      ivar=6 ! var ID for start time
+      if(ivar_pos(ivar) > 0)then
         if(HaveRunID)then
-          if(ivar_col(6) /= 2)then
+          if(ivar_col(ivar) /= 2)then
             do io=1,2;if(VB(io) <= verbosity_error)then
               write(errlog(io),*)"ERROR: start_time is present but not in col 2 after RunID."
             endif;enddo
@@ -903,9 +941,10 @@
       endif
       ! Check if Location is provided
       HaveLoc = .false.
-      if(ivar_pos(7) > 0)then
+      ivar=8 ! var ID for Location
+      if(ivar_pos(ivar) > 0)then
         HaveLoc = .true.
-        if(ivar_col(7) /= Ncols)then
+        if(ivar_col(ivar) /= Ncols)then
           do io=1,2;if(VB(io) <= verbosity_error)then
             write(errlog(io),*)"ERROR: Location is present but not in last column."
             write(errlog(io),*)"       This will break the current line parsing."
@@ -922,7 +961,8 @@
       irun  = 0
       do while(iostatus == 0)
         iline = iline + 1
-        if(ivar_pos(1) > 0)then
+        ivar = 1 ! var ID for run #
+        if(ivar_pos(ivar) > 0)then
           ! If the RunID from the table is what we want, exit do loop
           read(linebuffer130,*)irun
           if(irun == ir) exit
@@ -1003,7 +1043,8 @@
         ! We need the start position of the data column, but we only have the start position of the label.
         ! The strategy here is the test the label position in the data string for a space. If so, start reading
         ! from that point. Otherwise, march backwards up to five positions until a space is found.
-        itmp1=ivar_pos(7)
+        ivar = 8 ! var ID for Location
+        itmp1=ivar_pos(ivar)
         if(dataline(itmp1:itmp1) == ' ')then
           read(dataline(itmp1:),*)tmp_str2
         else
@@ -1021,25 +1062,43 @@
       iday  = HS_DayOfEvent(e_StartTime(1)+SimStartHour,BaseYear,useLeap)
       hour  = HS_HourOfDay(e_StartTime(1)+SimStartHour,BaseYear,useLeap)
 
-      if(ivar_pos( 1) > 0) write(*,*)"irun         : ",ivar_name1( 1),irun
-      if(ivar_pos( 2) > 0)then
-        iyear = int(values(ivar_col( 2)))
-        write(*,*)"year         : ",ivar_name1( 2),values(ivar_col( 2))
+      ivar = 1 ! var ID for run #
+      do io=1,2;if(VB(io) <= verbosity_info)then
+        if(ivar_pos(ivar) > 0) write(outlog(io),*)"irun         : ",ivar_name1( 1),irun
+      endif;enddo
+      ivar = 2 ! var ID for Year
+      if(ivar_pos(ivar) > 0)then
+        iyear = int(values(ivar_col(ivar)))
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"year         : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos( 3) > 0)then
-        imonth = int(values(ivar_col( 3)))
-        write(*,*)"month        : ",ivar_name1( 3),values(ivar_col( 3))
+      ivar = 3 ! var ID for month
+      if(ivar_pos(ivar) > 0)then
+        imonth = int(values(ivar_col(ivar)))
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"month        : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos( 4) > 0)then
-        iday = int(values(ivar_col( 4)))
-        write(*,*)"day          : ",ivar_name1( 4),values(ivar_col( 4))
+      ivar = 4 ! var ID for day
+      if(ivar_pos(ivar) > 0)then
+        iday = int(values(ivar_col(ivar)))
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"day          : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos( 5) > 0)then
-        hour = values(ivar_col( 5))
-        write(*,*)"hour         : ",ivar_name1( 5),values(ivar_col( 5))
+      ivar = 5 ! var ID for hour
+      if(ivar_pos(ivar) > 0)then
+        hour = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"hour         : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos( 6) > 0)then
-        write(*,*)"start time   : ",ivar_name1( 6),trim(adjustl(tmp_str1))
+      ivar = 6 ! var ID for start time
+      if(ivar_pos(ivar) > 0)then
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"start time   : ",ivar_name1(ivar),trim(adjustl(tmp_str1))
+        endif;enddo
         tmp_str1=trim(adjustl(tmp_str1))
         read(tmp_str1,51)iday,monstr,iyear,ihour,imin,isec
  51     format(i2,1x,a3,1x,i4,1x,i2,1x,i2,1x,i2)
@@ -1074,10 +1133,12 @@
           stop 1
         endif
         hour = real(ihour,kind=8) + real(imin,kind=8)/60.0_dp + real(isec,kind=8)/3600.0_dp
-        write(*,*)"   iyear   : ",iyear
-        write(*,*)"   imonth  : ",imonth
-        write(*,*)"   iday    : ",iday
-        write(*,*)"   hour    : ",hour
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"   iyear   : ",iyear
+          write(outlog(io),*)"   imonth  : ",imonth
+          write(outlog(io),*)"   iday    : ",iday
+          write(outlog(io),*)"   hour    : ",hour
+        endif;enddo
       endif
       ! Check if we need to reset the start time by checking if any time value was reset
       if(ivar_pos( 2) > 0.or.&
@@ -1088,62 +1149,111 @@
         SimStartHour   = HS_hours_since_baseyear(iyear,imonth,iday,hour,BaseYear,useLeap)
         e_StartTime(1) = 0.0_dp
       endif
-      if(ivar_pos( 7) > 0)then
-        write(*,*)"Location     : ",ivar_name1( 7),trim(adjustl(tmp_str2))
+      ivar=7
+      if(ivar_pos(ivar) > 0)then
+        Simtime_in_hours = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"SDur         : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
+      endif
+      ivar=8
+      if(ivar_pos(ivar) > 0)then
+        do io=1,2;if(VB(io) <= verbosity_info)then
+          write(outlog(io),*)"Location     : ",ivar_name1(ivar),trim(adjustl(tmp_str2))
+        endif;enddo
         VolcanoName = trim(adjustl(tmp_str2))
       endif
-      if(ivar_pos( 8) > 0)then
-        lonLL = values(ivar_col( 8))
-        write(*,*)"lonLL        : ",ivar_name1( 8),values(ivar_col( 8))
+      ivar=9
+      if(ivar_pos(ivar) > 0)then
+        lonLL = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"lonLL        : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos( 9) > 0)then
-        latLL = values(ivar_col( 9))
-        write(*,*)"latLL        : ",ivar_name1( 9),values(ivar_col( 9))
+      ivar=10
+      if(ivar_pos(ivar) > 0)then
+        latLL = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"latLL        : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(10) > 0)then
-        de = values(ivar_col(10))
-        dn = values(ivar_col(10))
-        write(*,*)"dxy          : ",ivar_name1(10),values(ivar_col(10))
+      ivar=11
+      if(ivar_pos(ivar) > 0)then
+        de = values(ivar_col(ivar))
+        dn = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"dxy          : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(11) > 0)then
-        dz_const = values(ivar_col(11))
-        write(*,*)"dz           : ",ivar_name1(11),values(ivar_col(11))
+      ivar=12
+      if(ivar_pos(ivar) > 0)then
+        dz_const = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"dz           : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(12) > 0)then
-        lon_volcano = values(ivar_col(12))
-        write(*,*)"longitude    : ",ivar_name1(12),values(ivar_col(12))
+      ivar=13
+      if(ivar_pos(ivar) > 0)then
+        lon_volcano = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"longitude    : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(13) > 0)then
-        lat_volcano = values(ivar_col(13))
-        write(*,*)"latitude     : ",ivar_name1(13),values(ivar_col(13))
+      ivar=14
+      if(ivar_pos(ivar) > 0)then
+        lat_volcano = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"latitude     : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(14) > 0)then
-        e_Duration(1) = values(ivar_col(14))
-        write(*,*)"duration     : ",ivar_name1(14),values(ivar_col(14))
+      ivar=15
+      if(ivar_pos(ivar) > 0)then
+        e_Duration(1) = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"duration     : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(15) > 0)then
-        e_PlumeHeight(1) = values(ivar_col(15))
-        write(*,*)"plume height : ",ivar_name1(15),values(ivar_col(15))
+      ivar=16
+      if(ivar_pos(ivar) > 0)then
+        e_PlumeHeight(1) = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"plume height : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(16) > 0)then
-        e_Volume(1) = values(ivar_col(16))
-        write(*,*)"volume       : ",ivar_name1(16),values(ivar_col(16))
+      ivar=17
+      if(ivar_pos(ivar) > 0)then
+        e_Volume(1) = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"volume       : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(17) > 0)then
-        gridwidth_e = values(ivar_col(17))
-        write(*,*)"width        : ",ivar_name1(17),values(ivar_col(17))
+      ivar=18
+      if(ivar_pos(ivar) > 0)then
+        gridwidth_e = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"width        : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(18) > 0)then
-        gridwidth_n = values(ivar_col(18))
-        write(*,*)"height       : ",ivar_name1(18),values(ivar_col(18))
+      ivar=19
+      if(ivar_pos(ivar) > 0)then
+        gridwidth_n = values(ivar_col(ivar))
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"height       : ",ivar_name1(ivar),values(ivar_col(ivar))
+        endif;enddo
       endif
-      if(ivar_pos(19) > 0)then
-        write(*,*)"m_fines      : ",ivar_name1(19),values(ivar_col(19))
-        write(*,*)"    Note: Ash3d_ASCII_GenCTR currently does not write control files with m_fines."
+      ivar=20
+      if(ivar_pos(ivar) > 0)then
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"m_fines      : ",ivar_name1(ivar),values(ivar_col(ivar))
+          write(outlog(io),*)"    Note: Ash3d_ASCII_GenCTR currently does not write control files with m_fines."
+        endif;enddo
       endif
-      if(ivar_pos(20) > 0)then
-        write(*,*)"mu_agg       : ",ivar_name1(20),values(ivar_col(20))
-        write(*,*)"    Note: Ash3d_ASCII_GenCTR currently does not write control files with mu_agg."
+      ivar=21
+      if(ivar_pos(ivar) > 0)then
+        do io=1,2;if(VB(io) <= verbosity_info)then    
+          write(outlog(io),*)"mu_agg       : ",ivar_name1(ivar),values(ivar_col(ivar))
+          write(outlog(io),*)"    Note: Ash3d_ASCII_GenCTR currently does not write control files with mu_agg."
+        endif;enddo
       endif
 
       close(fid_misc)
